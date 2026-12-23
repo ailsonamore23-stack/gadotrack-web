@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GadoTrack • Controle de Estoque de Gado</title>
+  <meta name="description" content="Controle eficiente de estoque de gado com painel consolidado por proprietário e categoria, evoluções, repasses e histórico completo de movimentações." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Toast Feedback Banner -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 7c0-2 1.5-3 3-3 1 0 1.8.6 2.3 1.5C10.1 5.2 11 5 12 5s1.9.2 2.7.5C15.2 4.6 16 4 17 4c1.5 0 3 1 3 3 0 1.4-.8 2.6-2 3.2V14a6 6 0 0 1-12 0v-3.8C4.8 9.6 4 8.4 4 7z"/>
+            <circle cx="9.5" cy="11.5" r="1" fill="currentColor"/>
+            <circle cx="14.5" cy="11.5" r="1" fill="currentColor"/>
+            <path d="M9.5 16h5"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">GadoTrack <span class="brand-sep">•</span> <span class="brand-sub">Controle de Gado</span></h1>
+          <p class="brand-formula mono">Fórmula: Inicial + Nasc + Comp - Mort - Vend ± Evol/Repasse</p>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Navegação principal">
+        <button type="button" class="nav-tab active" data-tab="painel" id="nav-tab-painel">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>Painel &amp; Lançar</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="historico" id="nav-tab-historico">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+          <span>Aba Histórico</span>
+          <span class="badge-count" id="nav-history-count">0</span>
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-outline btn-sm" id="btn-toggle-theme" title="Alternar tema claro/escuro">
+          <svg id="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg id="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <span class="hide-xs" id="theme-label">Claro</span>
+        </button>
+        <button type="button" class="btn btn-outline-primary btn-sm" id="btn-open-backup">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Backup</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Global Owner Selector Bar -->
+    <section class="card owner-bar" aria-label="Filtro global de proprietário">
+      <div class="owner-bar-header">
+        <div class="owner-bar-title">
+          <svg class="icon-primary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <h2 id="owner-count-title">Proprietários (3)</h2>
+        </div>
+        <button type="button" class="btn btn-outline-primary btn-xs" id="btn-manage-owners">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+          <span>+ Dono / Editar</span>
+        </button>
+      </div>
+      <div class="chip-scroll" id="global-owner-chips"></div>
+    </section>
+
+    <!-- ================= TAB 1: PAINEL & LANÇAR ================= -->
+    <div id="view-painel" class="tab-view active">
+      <!-- Hero Rebanho Card -->
+      <section class="hero-card" aria-label="Resumo do rebanho total">
+        <svg class="hero-bg-art" viewBox="0 0 800 220" preserveAspectRatio="none" aria-hidden="true">
+          <circle cx="700" cy="52" r="64" fill="#F4E285" fill-opacity="0.14"/>
+          <path d="M0 165 Q 260 110 540 168 Q 690 198 800 145 L 800 220 L 0 220 Z" fill="#FFFFFF" fill-opacity="0.06"/>
+          <path d="M0 190 Q 340 145 620 192 Q 720 208 800 178 L 800 220 L 0 220 Z" fill="#FFFFFF" fill-opacity="0.04"/>
+        </svg>
+        <div class="hero-content">
+          <div class="hero-top">
+            <span class="hero-badge" id="hero-scope-badge">VISÃO: TODOS (FAZENDA)</span>
+            <span class="hero-meta" id="hero-meta-info">3 Proprietários • 6 Categorias</span>
+          </div>
+          <div class="hero-main">
+            <div>
+              <p class="hero-label" id="hero-label">Rebanho Total da Fazenda</p>
+              <div class="hero-number-row">
+                <span class="hero-number" id="hero-total-herd">0</span>
+                <span class="hero-unit">cabeças</span>
+              </div>
+            </div>
+            <div class="hero-stats-group">
+              <div class="hero-pill">
+                <div class="hero-stat-in" id="hero-stat-in">Nasc: +0 &nbsp;|&nbsp; Comp: +0</div>
+                <div class="hero-stat-out" id="hero-stat-out">Mort: -0 &nbsp;|&nbsp; Vend: -0</div>
+              </div>
+              <div class="hero-finance-pills">
+                <div class="mini-fin-pill">
+                  <span>Compras</span>
+                  <strong class="mono" id="hero-total-compras">R$ 0,00</strong>
+                </div>
+                <div class="mini-fin-pill">
+                  <span>Vendas</span>
+                  <strong class="mono" id="hero-total-vendas">R$ 0,00</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Main Responsive Grid: Dashboard Left + Quick Launch Form Right -->
+      <div class="dashboard-grid">
+        <!-- Left Column -->
+        <div class="dashboard-main-col">
+          <!-- Category Cards Section -->
+          <section class="section-block">
+            <div class="section-header-row">
+              <div>
+                <h2 class="section-title" id="categories-section-title">Estoque por Categoria • Todos (Fazenda)</h2>
+                <p class="section-subtitle">Toque em uma categoria para selecioná-la no lançamento rápido</p>
+              </div>
+              <button type="button" class="btn btn-soft-primary" id="btn-open-evolution">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+                <span>Mudar de Categoria (Evolução)</span>
+              </button>
+            </div>
+            <div class="categories-grid" id="categories-grid"></div>
+          </section>
+
+          <!-- Owner Comparative Summary Card -->
+          <section class="card section-card">
+            <div class="card-header-row">
+              <div>
+                <h2 class="card-title" id="owners-summary-title">Resumo por Proprietário (3 Donos)</h2>
+                <p class="card-subtitle">Toque em um dono para filtrar o painel ou repasse cabeças entre sócios</p>
+              </div>
+              <button type="button" class="btn btn-outline-primary btn-xs" id="btn-open-transfer">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3L4 7l4 4"/><path d="M4 7h16"/><path d="M16 21l4-4-4-4"/><path d="M20 17H4"/></svg>
+                <span>Repassar</span>
+              </button>
+            </div>
+            <div class="owners-summary-list" id="owners-summary-list"></div>
+          </section>
+
+          <!-- Consolidated Painel Table -->
+          <section class="card section-card">
+            <div class="card-header-row">
+              <div>
+                <h2 class="card-title" id="painel-table-title">Aba "Painel" • Todos (Fazenda)</h2>
+                <p class="card-subtitle mono">Fórmula: Atual = Inicial + Nasc + Comp - Mort - Vend ± Evol/Repasse</p>
+              </div>
+              <div class="btn-group">
+                <button type="button" class="btn btn-outline btn-xs" id="btn-copy-csv-painel">Copiar CSV</button>
+                <button type="button" class="btn btn-outline-primary btn-xs" id="btn-download-csv-painel">Baixar CSV</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th class="align-left">Categoria</th>
+                    <th>Inicial</th>
+                    <th>Nasc (+)</th>
+                    <th>Comp (+)</th>
+                    <th>Mort (-)</th>
+                    <th>Vend (-)</th>
+                    <th>Evol (+/-)</th>
+                    <th>Atual</th>
+                  </tr>
+                </thead>
+                <tbody id="painel-table-body"></tbody>
+                <tfoot id="painel-table-foot"></tfoot>
+              </table>
+            </div>
+            <p class="table-hint">Dica: clique em qualquer linha da tabela (ou no lápis de um cartão) para ajustar o Estoque Inicial por proprietário.</p>
+          </section>
+        </div>
+
+        <!-- Right Sticky Column: Quick Launch Form -->
+        <aside class="dashboard-side-col">
+          <section class="card form-card sticky-form" aria-label="Formulário de lançamento rápido">
+            <div class="card-header-row">
+              <div>
+                <h2 class="card-title">Lançamento Rápido</h2>
+                <p class="card-subtitle">Nascimentos, mortes, compras ou vendas por dono</p>
+              </div>
+              <button type="button" class="btn btn-outline btn-xs" id="btn-shortcut-evolution">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+                <span>Evolução</span>
+              </button>
+            </div>
+
+            <form id="quick-launch-form" class="form-stack" novalidate>
+              <!-- 1. Owner -->
+              <div class="field-group">
+                <label class="field-label">Proprietário / Dono do Animal</label>
+                <div class="chip-wrap" id="form-owner-chips"></div>
+              </div>
+
+              <!-- 2. Date -->
+              <div class="field-group">
+                <label class="field-label" for="form-date">Data do Movimento</label>
+                <input type="date" id="form-date" class="input" required />
+              </div>
+
+              <!-- 3. Category -->
+              <div class="field-group">
+                <div class="field-label-row">
+                  <label class="field-label">Categoria do Animal</label>
+                  <span class="balance-badge" id="form-balance-badge">Saldo: 0 cab.</span>
+                </div>
+                <div class="chip-wrap" id="form-category-chips"></div>
+              </div>
+
+              <!-- 4. Movement Type -->
+              <div class="field-group">
+                <label class="field-label">Tipo de Movimentação</label>
+                <div class="movement-type-grid" id="form-type-chips"></div>
+              </div>
+
+              <!-- 5. Quantity Stepper -->
+              <div class="field-group">
+                <label class="field-label" for="form-quantity">Quantidade (Cabeças)</label>
+                <div class="stepper">
+                  <button type="button" class="stepper-btn" id="btn-qty-minus" aria-label="Diminuir quantidade">−</button>
+                  <input type="number" id="form-quantity" class="input stepper-input mono" min="1" max="999999" value="1" inputmode="numeric" />
+                  <button type="button" class="stepper-btn" id="btn-qty-plus" aria-label="Aumentar quantidade">+</button>
+                </div>
+              </div>
+
+              <!-- 6. Dynamic Financial Section -->
+              <div id="financial-section" class="financial-box hidden">
+                <div class="financial-header">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                  <span id="financial-title">Transação Financeira (Compra)</span>
+                </div>
+                <div class="field-group">
+                  <label class="field-label" for="form-unit-price">Preço Unitário por Cabeça (R$)</label>
+                  <input type="text" id="form-unit-price" class="input mono" placeholder="Ex: 3200.00" inputmode="decimal" />
+                </div>
+                <div class="total-display">
+                  <div>
+                    <div class="total-display-label">Valor Total (Cálculo Automático)</div>
+                    <div class="total-display-calc mono" id="form-total-calc">1 × R$ 0,00</div>
+                  </div>
+                  <div class="total-display-value mono" id="form-total-value">R$ 0,00</div>
+                </div>
+              </div>
+
+              <!-- 7. Notes -->
+              <div class="field-group">
+                <label class="field-label" for="form-notes">Observações (Opcional)</label>
+                <input type="text" id="form-notes" class="input" placeholder="Ex: Lote Pasto Sul, comprador, nota fiscal..." maxlength="160" />
+              </div>
+
+              <!-- 8. Submit -->
+              <button type="submit" class="btn btn-primary btn-lg btn-block" id="btn-submit-movement">
+                <span id="btn-submit-label">Registrar Nascimento</span>
+              </button>
+            </form>
+          </section>
+        </aside>
+      </div>
+    </div>
+
+    <!-- ================= TAB 2: ABA HISTÓRICO ================= -->
+    <div id="view-historico" class="tab-view">
+      <section class="card section-card">
+        <div class="card-header-row">
+          <div>
+            <h2 class="card-title" id="history-title">Aba "Histórico" • Todos (Fazenda)</h2>
+            <p class="card-subtitle" id="history-subtitle">0 registro(s) • Data, Dono, Categoria, Tipo, Qtd e Valores</p>
+          </div>
+          <div class="btn-group">
+            <button type="button" class="btn btn-outline btn-xs" id="btn-copy-csv-history">Copiar CSV</button>
+            <button type="button" class="btn btn-outline-primary btn-xs" id="btn-download-csv-history">Baixar CSV</button>
+          </div>
+        </div>
+
+        <div class="finance-kpi-grid">
+          <div class="kpi-box kpi-buy">
+            <span class="kpi-label" id="kpi-buy-label">Compras (Todos)</span>
+            <strong class="kpi-value mono" id="kpi-buy-value">R$ 0,00</strong>
+          </div>
+          <div class="kpi-box kpi-sell">
+            <span class="kpi-label" id="kpi-sell-label">Vendas (Todos)</span>
+            <strong class="kpi-value mono" id="kpi-sell-value">R$ 0,00</strong>
+          </div>
+          <div class="kpi-box kpi-net">
+            <span class="kpi-label">Saldo Financeiro (Vendas − Compras)</span>
+            <strong class="kpi-value mono" id="kpi-net-value">R$ 0,00</strong>
+          </div>
+        </div>
+
+        <div class="filters-panel">
+          <div class="filter-block">
+            <label class="filter-label" for="history-search">Buscar nas observações ou data:</label>
+            <input type="search" id="history-search" class="input" placeholder="Ex: Pasto Sul, Santa Luzia, 2026-10..." />
+          </div>
+          <div class="filter-block">
+            <span class="filter-label">Filtrar por Categoria:</span>
+            <div class="chip-wrap" id="history-category-chips"></div>
+          </div>
+          <div class="filter-block">
+            <span class="filter-label">Filtrar por Tipo de Movimento:</span>
+            <div class="chip-wrap" id="history-type-chips"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="history-list" id="history-list" aria-label="Lista de movimentações"></section>
+    </div>
+  </main>
+
+  <!-- ================= MODALS ================= -->
+
+  <!-- Modal 1: Evolução de Categoria -->
+  <div class="modal-backdrop" id="modal-evolution" role="dialog" aria-modal="true" aria-labelledby="modal-evolution-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modal-evolution-title">Mudar de Categoria (Evolução)</h3>
+        <button type="button" class="icon-btn" data-close-modal="modal-evolution" aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">Dá baixa automática na categoria de origem e entrada na categoria de destino do proprietário escolhido, sem alterar o total do rebanho e sem misturar com compras ou vendas.</p>
+
+        <div class="field-group">
+          <label class="field-label">Proprietário / Dono:</label>
+          <div class="chip-wrap" id="evo-owner-chips"></div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label accent">Evoluções mais comuns (toque para preencher):</label>
+          <div class="chip-wrap" id="evo-shortcuts"></div>
+        </div>
+
+        <hr class="divider" />
+
+        <div class="field-group">
+          <label class="field-label" id="evo-origin-label">1. Sai de (Origem):</label>
+          <div class="chip-wrap" id="evo-origin-chips"></div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" id="evo-dest-label">2. Passa a ser (Destino):</label>
+          <div class="chip-wrap" id="evo-dest-chips"></div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="evo-qty">Quantidade de Cabeças que Evoluíram</label>
+          <input type="number" id="evo-qty" class="input mono" min="1" value="1" />
+        </div>
+
+        <div class="preview-box" id="evo-preview"></div>
+
+        <div class="field-group">
+          <label class="field-label" for="evo-notes">Observação (Opcional)</label>
+          <input type="text" id="evo-notes" class="input" placeholder="Ex: Mudança de era / desmama lote 2..." />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close-modal="modal-evolution">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="btn-confirm-evolution">Confirmar Evolução</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Transferir / Repassar entre Donos -->
+  <div class="modal-backdrop" id="modal-transfer" role="dialog" aria-modal="true" aria-labelledby="modal-transfer-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modal-transfer-title">Transferir entre Donos (Repasse)</h3>
+        <button type="button" class="icon-btn" data-close-modal="modal-transfer" aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">Repassa animais de um proprietário para outro dentro da própria fazenda, dando baixa no dono de origem e entrada no dono de destino sem alterar o rebanho total da propriedade.</p>
+
+        <div class="field-group">
+          <label class="field-label">1. Sai do Proprietário (Origem):</label>
+          <div class="chip-wrap" id="tr-origin-owner-chips"></div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">2. Vai para o Proprietário (Destino):</label>
+          <div class="chip-wrap" id="tr-dest-owner-chips"></div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" id="tr-cat-label">3. Categoria do Animal:</label>
+          <div class="chip-wrap" id="tr-category-chips"></div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="tr-qty">Quantidade a Transferir (Cabeças)</label>
+          <input type="number" id="tr-qty" class="input mono" min="1" value="1" />
+        </div>
+
+        <div class="preview-box" id="tr-preview"></div>
+
+        <div class="field-group">
+          <label class="field-label" for="tr-notes">Observação (Opcional)</label>
+          <input type="text" id="tr-notes" class="input" placeholder="Ex: Acerto de sociedade, compra interna..." />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close-modal="modal-transfer">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="btn-confirm-transfer">Confirmar Repasse</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 3: Gerenciar Proprietários -->
+  <div class="modal-backdrop" id="modal-owners" role="dialog" aria-modal="true" aria-labelledby="modal-owners-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h3 id="modal-owners-title">Gerenciar Proprietários</h3>
+        <button type="button" class="icon-btn" data-close-modal="modal-owners" aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="highlight-box">
+          <label class="field-label accent" for="input-new-owner">Adicionar Novo Proprietário / Dono</label>
+          <div class="inline-add-row">
+            <input type="text" id="input-new-owner" class="input" placeholder="Ex: Fazenda Sul, Marcos, Sócio 4..." maxlength="28" />
+            <button type="button" class="btn btn-primary" id="btn-add-owner">Adicionar</button>
+          </div>
+        </div>
+
+        <hr class="divider" />
+
+        <div class="field-group">
+          <label class="field-label" id="existing-owners-label">Proprietários Cadastrados:</label>
+          <div class="owners-edit-list" id="owners-edit-list"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close-modal="modal-owners">Fechar</button>
+        <button type="button" class="btn btn-primary" id="btn-save-owners">Salvar e Concluir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 4: Editar Estoque Inicial por Dono -->
+  <div class="modal-backdrop" id="modal-initial-stock" role="dialog" aria-modal="true" aria-labelledby="modal-initial-title">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3 id="modal-initial-title">Estoque Inicial • Vaca</h3>
+        <button type="button" class="icon-btn" data-close-modal="modal-initial-stock" aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc" id="modal-initial-desc">Escolha o proprietário e defina o Estoque Inicial.</p>
+        <div class="field-group">
+          <label class="field-label">Proprietário / Dono:</label>
+          <div class="chip-wrap" id="init-owner-chips"></div>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="init-stock-value">Estoque Inicial (Cabeças)</label>
+          <input type="number" id="init-stock-value" class="input mono" min="0" value="0" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close-modal="modal-initial-stock">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="btn-save-initial-stock">Salvar e Recalcular</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 5: Backup Completo (.json) -->
+  <div class="modal-backdrop" id="modal-backup" role="dialog" aria-modal="true" aria-labelledby="modal-backup-title">
+    <div class="modal modal-sm">
+      <div class="modal-header">
+        <h3 id="modal-backup-title">Backup Completo (.json)</h3>
+        <button type="button" class="icon-btn" data-close-modal="modal-backup" aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">Salva e restaura 100% dos dados em formato JSON compatível com o aplicativo Android <strong>GadoTrack</strong> (v1 e v2): Proprietários, Estoque Inicial e Histórico Completo.</p>
+
+        <div class="highlight-box mono backup-summary" id="backup-summary-box"></div>
+
+        <div class="backup-actions">
+          <button type="button" class="btn btn-primary btn-block" id="btn-download-backup-json">Baixar Arquivo Backup (.json)</button>
+          <button type="button" class="btn btn-outline-primary btn-block" id="btn-copy-backup-json">Copiar JSON para Área de Transferência</button>
+          <hr class="divider" />
+          <label class="field-label">Restaurar de um arquivo .json (Web ou App Android):</label>
+          <input type="file" id="input-restore-json" accept=".json,application/json" style="display:none" />
+          <button type="button" class="btn btn-outline btn-block" id="btn-trigger-restore-json">Selecionar e Restaurar Backup (.json)</button>
+          <button type="button" class="btn btn-danger-ghost btn-block btn-xs" id="btn-reset-demo-data">Restaurar dados iniciais de exemplo</button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" data-close-modal="modal-backup">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <p><strong>GadoTrack Web</strong> • Baseado no repositório <code>Aplicativo-Controle</code> (Estoque de Gado) • Dados salvos localmente no navegador com backup JSON compatível com o app Android.</p>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>
